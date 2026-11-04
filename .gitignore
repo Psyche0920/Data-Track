@@ -1,0 +1,6 @@
+# Default deny: only the two reviewed starter files are eligible for Git.
+/*
+!/.gitignore
+!/README.md
+
+# Existing tracked files remain tracked; review the index and history separately.
