@@ -1,33 +1,71 @@
 # Kaufland Data Track · Fresh Produce Demand Forecasting
 
-A portfolio project from the LEVEL3 Data Science Track. It explores how a retailer can forecast demand for fresh produce at different lead times to support replenishment and product availability. The workflow starts with sales data quality and ends with a plan for monitoring forecast performance over time.
+How much fresh produce should a retailer plan for across its network, and how much will an individual store need? In the LEVEL3 Data Science Track, I explored both questions by comparing product-level forecasts with local and shared models for individual store–product pairs.
 
-**The Kaufland data is confidential and is therefore not included in this repository.**
+**Kaufland data is confidential and is excluded from this repository.** This case study documents the methods I used in the project. The code available here is the standalone Parquet profiling utility.
 
-## Business problem
+## 1. Data preparation and exploratory analysis
 
-Replenishment decisions depend on both **where** demand is forecast and **how far ahead** the forecast is needed. An aggregated product forecast can support distribution planning, while a store–product forecast can support more granular replenishment decisions. The lead time determines the prediction target and which information is available when the forecast is made. Here, `T+n` means forecasting demand `n` days after the forecast date.
+I checked product identifiers and join keys before combining sales with product and store attributes, opening schedules, price intervals, product availability and promotions. I checked for overlapping offers, distinguished missing observations from recorded zero sales, and kept quantities sold by weight separate from quantities sold by piece.
 
-## Project workflow
+I explored weekday patterns, seasonal peaks and sales around holiday closures. To examine promotions, I compared stores selling the same product on the same day. This controls for the product and date while leaving other store differences as possible explanations for a sales gap.
 
-The five stages below describe the track curriculum and its intended deliverables. This portfolio repository includes the Parquet profiler and a reproducible synthetic walkthrough. The forecasting models, dashboards and monitoring pipeline are described at the methodology level.
+## 2. Product seasonality and clustering
 
-| Week | Focus | Approach |
-| --- | --- | --- |
-| 1 | Data quality and exploratory analysis | Inspect schemas, missing values, duplicates and join keys before combining tables. Check join cardinality and examine weekday patterns, seasonality and sales around promotions or holidays. |
-| 2 | Product and store segmentation | Build features at two aggregation levels, examine correlations and scale the features. Use K-Means as a baseline, compare it with another clustering method and interpret cluster profiles for business users. |
-| 3 | Aggregated demand forecasting | Forecast individual products at T+2 and T+7 from historical demand. Compare simple time-series baselines, linear regression and an advanced model using lag and rolling features. Track experiments with MLflow. |
-| 4 | Store–product forecasting | Forecast at T+3 using multiple predictors. Evaluate local models by store–product pair and consider a global model that shares information across series. Inspect feature contributions with SHAP. |
-| 5 | Deployment and monitoring | Plan a Streamlit forecasting view, simulate production with historical backtests, monitor shifts in inputs and forecast errors, and compare retraining schedules. |
+I built monthly seasonality profiles and looked for peaks across consecutive three-month windows, including windows that cross the calendar year. I repeated the analysis after excluding sales with matched promotions to see how sensitive the seasonal profiles were to promotional activity.
 
-[Official LEVEL3 Data Science Track and weekly assignments](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science)
+Before clustering, I screened features for missing values, constants, duplicates and redundancy using Pearson and Spearman correlations. I compared raw features with standardized Z-scores separately for each sales unit.
 
-## Evaluation approach
+| Method | What I checked |
+| --- | --- |
+| K-Means | How a change in the number of centroids affected cluster separation. I also implemented Lloyd's algorithm in NumPy and compared it with scikit-learn using identical initial centers. |
+| Ward hierarchical clustering | How groups formed when each merge minimized the increase in within-cluster variance. I compared the resulting partitions with K-Means. |
+| HDBSCAN | How changing `min_samples` affected the number of products labeled as noise. This made the coverage trade-off explicit when some products had no clear group. |
 
-- **Forecast time.** Derive lagged values and rolling statistics from observations available at the forecast date. Use chronological splits to assess performance on later periods.
-- **Comparable baselines.** Compare each candidate with a simple baseline on the same series, dates and forecast horizon. Evaluate aggregated and store-level forecasts at their respective levels.
-- **Retail metrics.** Use WMAPE (weighted mean absolute percentage error) to summarize error magnitude relative to actual demand. Use forecast bias to identify systematic over- or under-forecasting. These metrics answer different operational questions, so track both.
-- **Ongoing reliability.** Backtest over multiple historical periods to observe how error and bias evolve. Use those results with drift checks to inform when to investigate or retrain.
+I used silhouette scores to assess separation and principal component analysis (PCA) to visualize the groups. For K-Means and Ward, I left out one year at a time, rebuilt the seasonal features, refitted the scaler and compared assignments on common products using the adjusted Rand index (ARI). This tested stability with the feature list held fixed.
+
+## 3. Aggregated demand forecasting
+
+I forecast product sales two and seven days ahead (T+2 and T+7), where T is the close of the forecast day. I compared four reference forecasts: the last observed value, a seven-day mean, the same weekday one week earlier and the corresponding date a year earlier.
+
+I trained a pooled **multiple linear regression** model and a **histogram-based gradient boosting (HGB)** model across product series and horizons. Both used the same groups of sales-history features.
+
+| Feature group | Forecast information |
+| --- | --- |
+| Recent demand | Last observed sales and short- to medium-term rolling means |
+| Weekly patterns | Prior-week sales and the mean and median of recent matching weekdays |
+| Annual patterns | Prior-year sales and a moving average around the prior-year reference date |
+
+For regression, I fitted median imputation and standardization on the training data. HGB handled missing values through its tree splits. I compared loss functions, learning rates, tree complexity and regularization on validation data, then scored the models on matching dates.
+
+## 4. Local and global store forecasts
+
+For T+3 forecasts, I compared local models trained for individual store–product pairs with a global model trained across multiple series. The local baselines included historical averages matched by promotion status and weekday, with fallback rules for sparse history.
+
+I used autocorrelation and multiple seasonal-trend decomposition (MSTL) to examine temporal patterns in the training period. I tested groups of features, removed candidates and added selected features back to check their contribution. The inputs covered same-weekday sales, calendar and holiday effects, prior-year references, prices, promotions, planned opening hours and interactions with recent sales.
+
+I compared fixed models with weekly refits and evaluated local and global forecasts on common dates. I used **SHAP** to decompose individual predictions into a reference value and feature contributions, including how promotion and sales-history features affected the model's forecast.
+
+## 5. Monitoring and retraining
+
+I used Streamlit to inspect forecasts and replay historical monitoring scenarios. I compared recent sales, pricing, promotion and opening patterns with weekday-aligned seasonal references using **Wasserstein distance**. Short and long windows helped distinguish recent changes from persistent shifts. I checked forecast errors separately to assess whether a change in inputs affected predictive performance.
+
+I backtested fixed models and scheduled refits using rolling, expanding and full-history training windows. I tracked experiments in MLflow and compared forecast error, bias, training frequency and fitting time when evaluating retraining schedules.
+
+## How I evaluated forecasts
+
+I restricted sales-history features to information available at the forecast origin and used chronological validation and test periods. I compared models on the same target dates within each horizon.
+
+- **WMAPE** divides the sum of absolute forecast errors by total actual sales. It measures the magnitude of error relative to sales volume.
+- **Signed bias** uses the track's definition, the difference between total forecast and total actual sales divided by their sum. Positive values indicate overforecasting and negative values indicate underforecasting.
+
+A forecast can have near-zero bias when large positive and negative errors cancel. Reading both metrics together helps distinguish a recurring replenishment imbalance from large day-to-day misses.
+
+## Tools and project context
+
+I used Python, pandas, NumPy and PyArrow for data preparation, scikit-learn for clustering and forecasting, Matplotlib for exploration, SHAP for model interpretation, MLflow for experiment tracking and Streamlit for interactive analysis.
+
+[LEVEL3 Data Science Track and weekly assignments](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science)
 
 ## Repository contents
 
@@ -38,38 +76,6 @@ The five stages below describe the track curriculum and its intended deliverable
 | `.gitignore` | Allow only reviewed release files and ignore local data and output directories. |
 | `LICENSE` | MIT license for the repository code. |
 
-## Run the Parquet profiler with synthetic data
-
-From the repository root, install the dependencies with Python 3.11 or later.
-
-```sh
-python -m pip install -r requirements.txt
-```
-
-Generate a three-row synthetic table and run the profiler.
-
-```sh
-python - <<'PY'
-from pathlib import Path
-from zipfile import ZipFile
-
-import pandas as pd
-
-archive_path = Path("data/synthetic_example.zip")
-archive_path.parent.mkdir(exist_ok=True)
-example = pd.DataFrame({
-    "product": ["demo_a", "demo_a", "demo_b"],
-    "quantity": pd.array([4, 4, None], dtype="Int64"),
-})
-parquet_bytes = example.to_parquet(index=False)
-with ZipFile(archive_path, mode="x") as archive:
-    archive.writestr("synthetic_sales.parquet", parquet_bytes)
-PY
-python read_parquet.py --archive data/synthetic_example.zip --output reports/synthetic_profile.json
-```
-
-The terminal shows `synthetic_sales.parquet: rows=3, columns=2`. The JSON report records one duplicate row and one missing quantity. To rerun the profiler, reuse the generated ZIP and run the last command again.
-
 ## Data protection
 
-The repository contains no Kaufland datasets, data extracts, notebook outputs, models trained on confidential data, predictions or figures based on real results. The example creates fictional records from scratch. Its ZIP and JSON report stay in Git-ignored directories.
+The public release excludes source records, derived tables, fitted models, predictions, notebook outputs, charts and internal paths. The original analysis notebooks and dashboards remain local. Reports generated by the profiler can contain sensitive metadata and should be kept local.
