@@ -1,18 +1,44 @@
 # Kaufland Data Track · Fresh Produce Demand Forecasting
 
-A portfolio project from the LEVEL3 Data Science Track. The project explored how retail sales patterns can inform fresh produce demand forecasting and support replenishment decisions.
+A portfolio project from the LEVEL3 Data Science Track. It explores how a retailer can forecast demand for fresh produce at different lead times to support replenishment and product availability. The workflow starts with sales data quality and ends with a plan for monitoring forecast performance over time.
 
 **The Kaufland data is confidential and is therefore not included in this repository.**
 
-## Project approach
+## Business problem
 
-- **Data preparation and exploration.** Inspect table structure, missing values, duplicates and keys before combining data. Explore weekly patterns, seasonality and possible effects of promotions.
-- **Feature engineering and segmentation.** Create features that summarize demand patterns and examine how product or store groups differ.
-- **Demand forecasting.** Compare simple baselines with models that learn from individual time series or share information across series. Evaluate models on later time periods to reflect forecasting conditions.
+Replenishment decisions depend on both **where** demand is forecast and **how far ahead** the forecast is needed. An aggregated product forecast can support distribution planning, while a store–product forecast can support more granular replenishment decisions. The lead time determines the prediction target and which information is available when the forecast is made. Here, `T+n` means forecasting demand `n` days after the forecast date.
+
+## Project workflow
+
+The five stages below describe the track curriculum and its intended deliverables. This portfolio repository includes the Parquet profiler and a reproducible synthetic walkthrough. The forecasting models, dashboards and monitoring pipeline are described at the methodology level.
+
+| Week | Focus | Approach |
+| --- | --- | --- |
+| 1 | Data quality and exploratory analysis | Inspect schemas, missing values, duplicates and join keys before combining tables. Check join cardinality and examine weekday patterns, seasonality and sales around promotions or holidays. |
+| 2 | Product and store segmentation | Build features at two aggregation levels, examine correlations and scale the features. Use K-Means as a baseline, compare it with another clustering method and interpret cluster profiles for business users. |
+| 3 | Aggregated demand forecasting | Forecast individual products at T+2 and T+7 from historical demand. Compare simple time-series baselines, linear regression and an advanced model using lag and rolling features. Track experiments with MLflow. |
+| 4 | Store–product forecasting | Forecast at T+3 using multiple predictors. Evaluate local models by store–product pair and consider a global model that shares information across series. Inspect feature contributions with SHAP. |
+| 5 | Deployment and monitoring | Plan a Streamlit forecasting view, simulate production with historical backtests, monitor shifts in inputs and forecast errors, and compare retraining schedules. |
+
+[Official LEVEL3 Data Science Track and weekly assignments](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science)
+
+## Evaluation approach
+
+- **Forecast time.** Derive lagged values and rolling statistics from observations available at the forecast date. Use chronological splits to assess performance on later periods.
+- **Comparable baselines.** Compare each candidate with a simple baseline on the same series, dates and forecast horizon. Evaluate aggregated and store-level forecasts at their respective levels.
+- **Retail metrics.** Use WMAPE (weighted mean absolute percentage error) to summarize error magnitude relative to actual demand. Use forecast bias to identify systematic over- or under-forecasting. These metrics answer different operational questions, so track both.
+- **Ongoing reliability.** Backtest over multiple historical periods to observe how error and bias evolve. Use those results with drift checks to inform when to investigate or retrain.
+
+## Repository contents
+
+| File | Purpose |
+| --- | --- |
+| `read_parquet.py` | Read each Parquet file inside a ZIP archive and write a JSON profile with row counts, column types, missing values, distinct counts and duplicate rows. |
+| `requirements.txt` | Install the profiler dependencies, pandas and PyArrow. |
+| `.gitignore` | Allow only reviewed release files and ignore local data and output directories. |
+| `LICENSE` | MIT license for the repository code. |
 
 ## Run the Parquet profiler with synthetic data
-
-The runnable example covers data profiling. Segmentation and forecasting are described above as project methods. The profiler reads Parquet files directly from a ZIP archive and reports row counts, column types, missing values, distinct value counts and duplicate rows.
 
 From the repository root, install the dependencies with Python 3.11 or later.
 
@@ -44,4 +70,6 @@ python read_parquet.py --archive data/synthetic_example.zip --output reports/syn
 
 The terminal shows `synthetic_sales.parquet: rows=3, columns=2`. The JSON report records one duplicate row and one missing quantity. To rerun the profiler, reuse the generated ZIP and run the last command again.
 
-The report includes names and statistics from its input. Keep reports from confidential data local.
+## Data protection
+
+The repository contains no Kaufland datasets, data extracts, notebook outputs, models trained on confidential data, predictions or figures based on real results. The example creates fictional records from scratch. Its ZIP and JSON report stay in Git-ignored directories.
