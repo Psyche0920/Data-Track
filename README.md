@@ -1,31 +1,59 @@
 # Kaufland · Fresh Produce Demand Forecasting
 
-I forecast daily fruit and vegetable sales across the retail network and at individual stores to support replenishment decisions. For store-level forecasts, I tested whether one shared model could replace a separate model for each store–product pair.
+I forecast daily fruit and vegetable sales to support inventory planning and store replenishment. I compared a shared model with separate models for each store–product pair.
 
-[LEVEL3 Data Science Track](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science) · [Public code](#public-code)
+[LEVEL3 Data Science Track](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science) · [Public Code](#public-code)
 
-## Project overview
+## Project Overview
 
-| Stage | What I did |
+| Week | Focus | Methods |
+| --- | --- | --- |
+| W1 | Data preparation and exploration | Data validation, interval joins, seasonality and promotion analysis |
+| W2 | Product segmentation | K-Means, Ward hierarchical clustering, HDBSCAN and PCA |
+| W3 | Aggregated forecasting | Multiple linear regression and histogram-based gradient boosting |
+| W4 | Store-level forecasting | Local and global boosted trees, SHAP explanations |
+| W5 | Monitoring and retraining | Drift detection, historical backtesting and scheduled refits |
+
+## Forecasting Strategy
+
+| | Aggregated forecasts | Store-level forecasts |
+| --- | --- | --- |
+| Forecast unit | Product across stores | Store–product pair |
+| Horizon | 2 and 7 days ahead | 3 days ahead |
+| Inputs | Sales lags, rolling averages, weekly and annual references | Sales history, prices, promotions, holidays and planned opening hours |
+| Models | Regression and boosting across product series | Local models per pair and one shared global model |
+| Baselines | Last observed sales, seven-day mean, weekly and annual references | Historical averages matched by weekday and promotion status |
+
+## Model Development & Evaluation
+
+| Component | Approach |
 | --- | --- |
-| Data preparation & exploration | Matched sales to price and promotion intervals, checked overlapping offers and distinguished missing days from zero sales. Compared promotions across stores selling the same product on the same day. |
-| Product segmentation | Compared K-Means, Ward hierarchical clustering and HDBSCAN on seasonal sales profiles. Implemented K-Means from scratch in NumPy and checked it against scikit-learn. |
-| Product forecasts · 2 and 7 days ahead | Benchmarked multiple linear regression and histogram-based gradient boosting against four baselines. Used lagged sales, rolling averages and weekly and annual references. |
-| Store forecasts · 3 days ahead | Compared local and global boosting models using sales history, prices, promotions, holidays and planned opening hours. Used SHAP to explain individual forecasts. |
-| Monitoring & retraining | Replayed historical forecasts in Streamlit, monitored distribution shifts with Wasserstein distance and tracked retraining experiments in MLflow. |
+| Clustering | Implemented K-Means in NumPy and checked it against scikit-learn. Used principal component analysis (PCA) to visualize groups. |
+| Cluster validation | Measured separation with silhouette scores and stability across years with the adjusted Rand index. Checked how often HDBSCAN left products unassigned. |
+| Time-series analysis | Used the autocorrelation function (ACF) and seasonal decomposition (MSTL) to identify recurring patterns. |
+| Feature selection | Screened correlated inputs. Removed and restored features to measure their effect on validation error. |
+| Hyperparameter tuning | Compared loss functions, learning rates and tree complexity. |
+| Forecast evaluation | Tested models on the same dates at each horizon. Measured error with WMAPE and systematic over- or underforecasting with signed bias. |
+| Explainability | Used SHAP to explain how individual features influenced each forecast. |
+| Drift monitoring | Used Wasserstein distance to detect shifts in sales and pricing. Checked whether forecast errors also increased. |
+| Retraining | Compared fixed models with scheduled refits using rolling, expanding and full-history windows. |
 
-## Model selection and validation
+## Technology Stack
 
-**Cluster stability.** I used PCA to visualize product groups and silhouette scores to assess separation. For K-Means and Ward, I left out one year at a time, rebuilt features and compared assignments using the adjusted Rand index. For HDBSCAN, I checked how often products remained unassigned as I varied `min_samples`.
+| Category | Tools |
+| --- | --- |
+| Data processing | Python, pandas, NumPy, PyArrow |
+| Machine learning | scikit-learn |
+| Visualization and dashboards | Matplotlib, Streamlit |
+| Explainability | SHAP |
+| Experiment tracking | MLflow |
 
-**Feature selection.** I used the autocorrelation function (ACF) and seasonal decomposition (MSTL) to identify recurring patterns in training data. I added feature groups, removed individual inputs and tested whether restoring them improved validation accuracy. I also tuned the boosting loss, learning rate and tree complexity.
+## Public Code
 
-**Forecast accuracy.** I compared models on the same dates at each horizon, using only sales history available when issuing each forecast. I used weighted mean absolute percentage error (WMAPE) to measure error relative to sales volume and signed bias to detect systematic overforecasting or underforecasting.
+[Parquet profiler](read_parquet.py) · [Dependencies](requirements.txt)
 
-**Retraining.** I compared fixed models with scheduled refits on rolling, expanding and full-history windows. I checked whether drift alerts coincided with higher forecast errors and weighed accuracy against fitting time.
+The profiler checks zipped Parquet tables for missing values, duplicate rows and column types.
 
-## Public code
+## Data Confidentiality
 
-[read_parquet.py](read_parquet.py) profiles zipped Parquet tables for missing values, duplicate rows and column types. [requirements.txt](requirements.txt) lists its dependencies.
-
-**Kaufland data is confidential.** The original notebooks, dashboards, trained models, predictions and data-derived reports are excluded from this public case study.
+**Kaufland data is confidential.** This public case study excludes datasets, original notebooks, dashboards, trained models, predictions and derived reports.
