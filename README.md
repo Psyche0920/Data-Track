@@ -1,25 +1,22 @@
-# Data Track
+# Kaufland Data Track · Fresh Produce Demand Forecasting
 
-A learning portfolio focused on data preparation, exploratory analysis and machine learning. The work is organized by week, from understanding data to developing and evaluating analytical methods.
+A portfolio project from the LEVEL3 Data Science Track. The project explored how retail sales patterns can inform fresh produce demand forecasting and support replenishment decisions.
 
-## Weekly overview
+**The Kaufland data is confidential and is therefore not included in this repository.**
 
-| Week | Focus | Work |
-| --- | --- | --- |
-| **Week 1** | Data understanding and exploration | Inspect source data and data quality, document schemas, combine related tables, and explore patterns with visualizations and descriptive analysis. |
-| **Week 2** | Feature engineering and clustering | Build features for different aggregation levels, examine feature correlations, compare scaling approaches, and explore K-Means and hierarchical clustering. Evaluate clusters and interpret their characteristics. |
-| **Week 3** | To be defined | The scope will be documented when the work is ready to share. |
-| **Week 4** | To be defined | The scope will be documented when the work is ready to share. |
+## Project approach
 
-## Approach and tools
+- **Data preparation and exploration.** Inspect table structure, missing values, duplicates and keys before combining data. Explore weekly patterns, seasonality and possible effects of promotions.
+- **Feature engineering and segmentation.** Create features that summarize demand patterns and examine how product or store groups differ.
+- **Demand forecasting.** Compare simple baselines with models that learn from individual time series or share information across series. Evaluate models on later time periods to reflect forecasting conditions.
 
-- **Python, pandas and NumPy** for data preparation and feature calculations.
-- **Jupyter Notebook** for documenting analysis, code, visualizations and interpretation.
-- **scikit-learn** for scaling, clustering and evaluation.
-- **Matplotlib** for visualizing data and results.
+## Run the Parquet profiler
 
-## Repository status
+The Python utility reads Parquet files directly from a ZIP archive. It reports row counts, column types, missing values, distinct value counts and duplicate rows. Use a ZIP of synthetic or independently public data.
 
-The analysis is being developed locally. The Week 2 article-level clustering is exploratory; the second aggregation level is planned. Later weeks are not yet described as completed.
+```sh
+python -m pip install -r requirements.txt
+python read_parquet.py --archive data/example.zip --output reports/profile.json
+```
 
-This initial repository draft contains no datasets, notebooks, charts or analysis outputs. Future examples should use synthetic or independently public data and be reviewed before sharing.
+Requires Python 3.11 or later. The report includes table and column names and statistics from the input. Keep generated reports local when working with confidential data.

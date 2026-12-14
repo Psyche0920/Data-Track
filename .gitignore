@@ -1,6 +1,12 @@
-# Default deny: only the two reviewed starter files are eligible for Git.
+# Allow only the reviewed portfolio files.
 /*
 !/.gitignore
 !/README.md
+!/read_parquet.py
+!/requirements.txt
 
-# Existing tracked files remain tracked; review the index and history separately.
+# Local inputs and generated reports.
+/data/
+/reports/
+/output/
+/outputs/
