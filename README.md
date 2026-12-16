@@ -1,65 +1,61 @@
 # Kaufland · Fresh Produce Demand Forecasting
 
-I forecast daily fruit and vegetable sales to support inventory planning and store replenishment. I compared a shared model with separate models for each store–product pair.
+**Weijia Han** · [LEVEL3 Data Science Track](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science) · Five-week project
 
-[LEVEL3 Data Science Track](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science) · [Public Code](#public-code)
+Should every store use the same forecasting model? I compared a shared model with separate models for each store and product. I also built a Streamlit dashboard to review forecasts against actual sales.
 
-**[Download the 75-second demo (MP4, 9 MB)](https://raw.githubusercontent.com/Psyche0920/Data-Track/main/Weijia_Han_Demand_Forecasting.mp4)**
+**Video case study · 1 min 45 sec · English**
 
-Will a store have enough tomatoes in three days? Follow five weeks of work from raw sales records to a replenishment dashboard. All figures and charts in the demo are fictional.
+https://github.com/user-attachments/assets/2a23ac01-f548-490f-b39b-6bc98154a79e
 
-[![Dashboard concept showing a projected stock shortfall using synthetic data](forecast-preview.jpg)](https://raw.githubusercontent.com/Psyche0920/Data-Track/main/Weijia_Han_Demand_Forecasting.mp4)
+[Download the 1080p video](https://raw.githubusercontent.com/Psyche0920/Data-Track/main/media/Weijia_Han_Forecasting_Case_Study_EN.mp4) · [Forecasting strategy](#forecasting-strategy) · [Public code](#public-code)
 
-## Project Overview
+**Kaufland data is confidential and is excluded from this repository.** The video uses independently generated synthetic data. All charts, forecasts and metrics illustrate the methods. The dashboard is a reconstruction.
 
-| Week | Focus | Methods |
+## Five weeks of work
+
+| Week | Question | What I built or tested |
 | --- | --- | --- |
-| W1 | Data preparation and exploration | Data validation, interval joins, seasonality and promotion analysis |
-| W2 | Product segmentation | K-Means, Ward hierarchical clustering, HDBSCAN and PCA |
-| W3 | Aggregated forecasting | Multiple linear regression and histogram-based gradient boosting |
-| W4 | Store-level forecasting | Local and global boosted trees, SHAP explanations |
-| W5 | Monitoring and retraining | Drift detection, historical backtesting and scheduled refits |
+| 1 · Data preparation | What was known on each forecast date? | Matched sales to active prices, promotions and opening hours. Checked duplicates, missing records and units. |
+| 2 · Segmentation | Which products peak in the same season? | Implemented K-Means in NumPy and verified it against scikit-learn. Compared Ward clustering and HDBSCAN. |
+| 3 · Product forecasts | Can a model beat a seasonal baseline? | Backtested linear regression and histogram-based gradient boosting on the same dates. |
+| 4 · Store forecasts | When does a shared model help? | Compared local and global models by store. Removed inputs one at a time and used SHAP to explain individual forecasts. |
+| 5 · Monitoring | When is retraining worth the cost? | Tracked changes in sales and error. Compared retraining schedules and built a dashboard for forecast review. |
 
-## Forecasting Strategy
+## Forecasting strategy
 
-| | Aggregated forecasts | Store-level forecasts |
+| | Product planning | Store replenishment |
 | --- | --- | --- |
-| Forecast unit | Product across stores | Store–product pair |
+| Forecast unit | Daily sales of one product across stores | Daily sales of one product at one store |
 | Horizon | 2 and 7 days ahead | 3 days ahead |
-| Inputs | Sales lags, rolling averages, weekly and annual references | Sales history, prices, promotions, holidays and planned opening hours |
-| Models | Regression and boosting across product series | Local models per pair and one shared global model |
-| Baselines | Last observed sales, seven-day mean, weekly and annual references | Historical averages matched by weekday and promotion status |
+| Baselines | Last sale, seven-day mean, weekly and annual references | Historical averages matched by weekday and promotion status |
+| Inputs | Sales lags, rolling averages and seasonal references | Sales history, prices, promotions, holidays and planned opening hours |
+| Models | Multiple linear regression and gradient boosting | Separate boosted trees per store–product pair and one shared model |
 
-## Model Development & Evaluation
+## How I evaluated the models
 
-| Component | Approach |
+| Check | Method |
 | --- | --- |
-| Clustering | Implemented K-Means in NumPy and checked it against scikit-learn. Used principal component analysis (PCA) to visualize groups. |
-| Cluster validation | Measured separation with silhouette scores and stability across years with the adjusted Rand index. Checked how often HDBSCAN left products unassigned. |
-| Time-series analysis | Used the autocorrelation function (ACF) and seasonal decomposition (MSTL) to identify recurring patterns. |
+| Cluster quality | Visualized groups with principal component analysis (PCA). Measured separation with silhouette scores and stability across years with the adjusted Rand index. Checked how often HDBSCAN left products unassigned. |
+| Seasonality | Used the autocorrelation function (ACF) and seasonal decomposition (MSTL) to identify recurring patterns. |
 | Feature selection | Screened correlated inputs. Removed and restored features to measure their effect on validation error. |
-| Hyperparameter tuning | Compared loss functions, learning rates and tree complexity. |
-| Forecast evaluation | Tested models on the same dates at each horizon. Measured error with WMAPE and systematic over- or underforecasting with signed bias. |
-| Explainability | Used SHAP to explain how individual features influenced each forecast. |
-| Drift monitoring | Used Wasserstein distance to detect shifts in sales and pricing. Checked whether forecast errors also increased. |
-| Retraining | Compared fixed models with scheduled refits using rolling, expanding and full-history windows. |
+| Forecast quality | Trained on earlier dates and tested on later ones. Measured error size with weighted mean absolute percentage error (WMAPE) and direction with signed bias. |
+| Drift and retraining | Used Wasserstein distance to detect changes in sales and prices. Compared a fixed model with scheduled refits using rolling, expanding and full-history windows. |
 
-## Technology Stack
+### What the simulation shows
 
-| Category | Tools |
+At **0:45**, the shared model has lower overall WMAPE but wins in only three of six simulated stores. At **1:30**, the dashboard shows why store-level review matters. Store B's local model has lower test error than the shared model (8.28% vs. 8.89%).
+
+## Tools
+
+| Task | Tools |
 | --- | --- |
-| Data processing | Python, pandas, NumPy, PyArrow |
-| Machine learning | scikit-learn |
-| Visualization and dashboards | Matplotlib, Streamlit |
-| Explainability | SHAP |
-| Experiment tracking | MLflow |
+| Data preparation | Python, pandas, NumPy, PyArrow |
+| Modeling and explanation | scikit-learn, SHAP |
+| Visualization and experiment tracking | Matplotlib, Streamlit, MLflow |
 
-## Public Code
+## Public code
 
-[Parquet profiler](read_parquet.py) · [Dependencies](requirements.txt)
+The [Parquet profiler](read_parquet.py) checks zipped Parquet tables for missing values, duplicate rows and column types. The [dependencies](requirements.txt) cover this utility only.
 
-The profiler checks zipped Parquet tables for missing values, duplicate rows and column types.
-
-## Data Confidentiality
-
-**Kaufland data is confidential.** This public case study excludes datasets, original notebooks, dashboards, trained models, predictions and derived reports.
+The original notebooks, training data, model artifacts, predictions, dashboards and derived reports remain private.

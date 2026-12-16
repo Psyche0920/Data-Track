@@ -4,8 +4,9 @@
 !/README.md
 !/read_parquet.py
 !/requirements.txt
-!/Weijia_Han_Demand_Forecasting.mp4
-!/forecast-preview.jpg
+!/media/
+/media/*
+!/media/Weijia_Han_Forecasting_Case_Study_EN.mp4
 
 # Local inputs and generated reports.
 /data/
