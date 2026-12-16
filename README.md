@@ -4,6 +4,12 @@ I forecast daily fruit and vegetable sales to support inventory planning and sto
 
 [LEVEL3 Data Science Track](https://github.com/arkadiahn/LEVEL3-projects/tree/main/data-science) · [Public Code](#public-code)
 
+**[▶ Watch the 75-second demo](https://raw.githubusercontent.com/Psyche0920/Data-Track/main/Weijia_Han_Demand_Forecasting.mp4)** · [Download MP4](https://github.com/Psyche0920/Data-Track/raw/refs/heads/main/Weijia_Han_Demand_Forecasting.mp4?download=1)
+
+Will a store have enough tomatoes in three days? Follow five weeks of work from raw sales records to a replenishment dashboard. All figures and charts in the demo are fictional.
+
+[![Dashboard concept showing a projected stock shortfall using synthetic data](forecast-preview.jpg)](https://raw.githubusercontent.com/Psyche0920/Data-Track/main/Weijia_Han_Demand_Forecasting.mp4)
+
 ## Project Overview
 
 | Week | Focus | Methods |
